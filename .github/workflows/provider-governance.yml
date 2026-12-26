@@ -1,0 +1,19 @@
+name: Provider governance
+on:
+  pull_request:
+    paths:
+      - 'packages/provider-governance/**'
+      - '.github/workflows/provider-governance.yml'
+  push:
+    branches: [oiq-a3/provider-governance]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test packages/provider-governance/*.test.mjs
