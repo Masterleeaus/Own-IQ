@@ -23,6 +23,8 @@ export function proposeOptimisation(current,candidate,evidence) {
 export class ProfileHistory {
   #revisions;
   constructor(initial={}){this.#revisions=[profile(initial)]}
+  export(){return JSON.stringify({version:1,revisions:this.#revisions});}
+  static restore(raw){const data=JSON.parse(raw);if(data?.version!==1||!Array.isArray(data.revisions)||!data.revisions.length||data.revisions.length>10000)throw new TypeError('Invalid profile history');const history=new ProfileHistory();history.#revisions=data.revisions.map(profile);return history;}
   get current(){return this.#revisions.at(-1)}
   get revision(){return this.#revisions.length-1}
   apply(next,expectedRevision,approved){
