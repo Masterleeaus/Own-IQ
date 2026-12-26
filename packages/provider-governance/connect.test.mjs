@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCatalog} from './capabilities.mjs';
+import {createCredentialBroker} from './credentials.mjs';
+const local={id:'local',kind:'local',capabilities:['text'],funding:'none'};
+const remote={id:'remote',kind:'provider',capabilities:['text'],funding:'free_quota',evidence:'https://example.invalid/docs'};
+test('catalog starts empty',()=>assert.deepEqual(createCatalog().discover('text'),[]));
+test('local candidates precede remote',()=>{const c=createCatalog();c.add(remote);c.add(local);assert.deepEqual(c.discover('text').map(x=>x.id),['local','remote']);});
+test('remote requires documentation',()=>assert.throws(()=>createCatalog().add({...remote,evidence:null})));
+test('local cannot require paid funding',()=>assert.throws(()=>createCatalog().add({...local,funding:'user_api'})));
+test('catalog metadata immutable',()=>{const c=createCatalog();c.add(local);assert.throws(()=>c.discover('text')[0].capabilities.push('other'));});
+test('unauthorized credentials never read',async()=>{let reads=0;const b=createCredentialBroker({authorize:()=>false,readSecret:()=>{reads++;return 'secret'}});await assert.rejects(b.withCredential({providerId:'x',accountId:'y'},()=>null));assert.equal(reads,0);});
+test('credentials scoped by account and provider',async()=>{const b=createCredentialBroker({authorize:x=>x.accountId==='a'&&x.providerId==='p',readSecret:()=> 'test-secret'});assert.equal(await b.withCredential({providerId:'p',accountId:'a'},s=>s.length),11);await assert.rejects(b.withCredential({providerId:'p',accountId:'b'},()=>null));});
+test('provider errors redacted',async()=>{const b=createCredentialBroker({authorize:()=>true,readSecret:()=> 'test-secret'});await assert.rejects(b.withCredential({providerId:'p',accountId:'a'},s=>{throw Error(s)}),{message:'credential operation failed'});});
