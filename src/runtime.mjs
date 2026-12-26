@@ -1,3 +1,4 @@
+import {profile} from './profile.mjs';
 // OwnIQ local-only runtime. Trusted, registered capabilities only.
 // No provider network access, host permission grants, or action execution authority.
 export class Runtime {
@@ -7,11 +8,13 @@ export class Runtime {
     if (this.#capabilities.has(cap.id)) throw new Error('Duplicate capability');
     this.#capabilities.set(cap.id,Object.freeze({...cap}));
   }
-  async execute(task,input,{maxLevel=2}={}) {
+  async execute(task,input,options={}) {
+    const {maxLevel,disabled}=profile(options);
+    const excluded=new Set(disabled);
     if (typeof task !== 'string' || !Number.isInteger(maxLevel) || maxLevel<0 || maxLevel>2) throw new TypeError('Invalid policy');
     const snapshot=structuredClone(input);
     const trace=[];
-    const candidates=[...this.#capabilities.values()].filter(c=>c.task===task && c.level<=maxLevel).sort((a,b)=>a.level-b.level || (a.id<b.id?-1:a.id>b.id?1:0));
+    const candidates=[...this.#capabilities.values()].filter(c=>c.task===task && c.level<=maxLevel && !excluded.has(c.id)).sort((a,b)=>a.level-b.level || (a.id<b.id?-1:a.id>b.id?1:0));
     for (const cap of candidates) {
       try {
         const output=await cap.run(structuredClone(snapshot));
