@@ -8,3 +8,6 @@ test('validation rejection falls back',async()=>{const r=new Runtime();r.registe
 test('unresolved if no eligible capability',async()=>{const r=new Runtime();assert.equal((await r.execute('example',{})).status,'unresolved')});
 test('input mutation isolated between attempts',async()=>{const r=new Runtime();r.register(cap('a',0,x=>{x.value=99;return null},()=>false));r.register(cap('b',1,x=>x.value));const input={value:3};assert.equal((await r.execute('example',input)).output,3);assert.equal(input.value,3)});
 test('duplicate and invalid registration denied',()=>{const r=new Runtime();r.register(cap('a',0,()=>1));assert.throws(()=>r.register(cap('a',0,()=>2)));assert.throws(()=>r.register(cap('b',-1,()=>1)))});
+test('disabled capability excluded',async()=>{const r=new Runtime();r.register(cap('a',0,()=>1));r.register(cap('b',1,()=>2));assert.equal((await r.execute('example',{}, {disabled:['a']})).output,2)});
+test('level ceiling enforced',async()=>{const r=new Runtime();r.register(cap('b',1,()=>2));assert.equal((await r.execute('example',{}, {maxLevel:0})).status,'unresolved')});
+test('invalid profile fails closed',async()=>{const r=new Runtime();await assert.rejects(r.execute('example',{}, {disabled:'a'}))});
