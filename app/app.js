@@ -1,4 +1,4 @@
-import {load,save,clear} from './storage.js';
+import {load,save,clear} from './storage.mjs';
 const $=id=>document.getElementById(id);
 const status=message=>{$('status').textContent=message;};
 let state=load(localStorage);
@@ -12,3 +12,8 @@ $('delete').addEventListener('click',()=>{if(!confirm('Delete OwnIQ local prefer
 function connection(){ $('connection').textContent=navigator.onLine?'Online · local-first':'Offline · local features available';}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>status('Offline shell registration unavailable.'));
+
+import {tools,runTool} from './local-tools.mjs';
+for(const tool of tools){const option=document.createElement('option');option.value=tool.id;option.textContent=tool.label;$('tool').append(option);const li=document.createElement('li');li.textContent=tool.label+': '+tool.description;$('catalogue').append(li);}
+$('utility').addEventListener('submit',e=>{e.preventDefault();try{$('result').textContent=runTool($('tool').value,$('note').value,state.goals);}catch{$('result').textContent='Unable to run utility. Check the input length.';}});
+$('delete').addEventListener('click',()=>{$('result').textContent='';});
