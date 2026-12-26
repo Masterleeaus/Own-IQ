@@ -1,0 +1,4 @@
+# Connect integration contract
+A3 pass 4. Catalog entries describe capabilities only; discovery never authorizes execution. Remote entries require reviewed documentation; the URL check is not evidence of review. No real providers are registered. A1 must route actual requests through the dispatcher with trusted per-account grants and reservations. A2 may show catalog metadata, connection status and denial reasons, never credentials.
+Credential broker delegates storage and authorization to a trusted host. It does not implement encryption, persistent storage, OAuth, or sandboxing. Only reviewed adapter code may receive credentials; operation results must not contain secrets. Do not expose broker or registry execution methods to UI or arbitrary plugins.
+Release blockers: persistent atomic accounting, provider-specific ceilings and permitted access review, host-backed credential storage, mandatory dispatcher integration and revocation, privacy-safe logs.
