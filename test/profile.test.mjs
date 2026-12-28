@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {profile,proposeOptimisation,ProfileHistory} from '../src/profile.mjs';
+const evidence=()=>Array.from({length:20},(_,i)=>({id:String(i),beforeCorrect:true,afterCorrect:true,beforeMs:100,afterMs:80}));
+test('profile defaults to local levels',()=>assert.equal(profile().maxLevel,2));
+test('reject unsupported levels',()=>assert.throws(()=>profile({maxLevel:4})));
+test('normalise disabled IDs',()=>assert.deepEqual(profile({disabled:['b','a','b']}).disabled,['a','b']));
+test('proposal requires evidence',()=>assert.equal(proposeOptimisation({}, {}, []).status,'insufficient_evidence'));
+test('proposal requires no correctness regressions',()=>{const e=evidence();e[0].afterCorrect=false;assert.equal(proposeOptimisation({}, {maxLevel:1},e).status,'regression')});
+test('proposal preserves preferences',()=>assert.equal(proposeOptimisation({}, {tone:'concise'},evidence()).status,'preference_change_requires_manual_edit'));
+test('proposal rejects level increase',()=>assert.equal(proposeOptimisation({maxLevel:1},{maxLevel:2},evidence()).status,'preference_change_requires_manual_edit'));
+test('proposal qualifies measured improvement',()=>assert.equal(proposeOptimisation({}, {maxLevel:1},evidence()).status,'proposal'));
+test('history requires approval and revision',()=>{const h=new ProfileHistory();assert.throws(()=>h.apply({maxLevel:1},0,false));h.apply({maxLevel:1},0,true);assert.throws(()=>h.apply({},0,true));assert.equal(h.rollback(0,1,true).maxLevel,2);assert.equal(h.revision,2)});
+test('history round trip preserves rollback',()=>{const h=new ProfileHistory();h.apply({maxLevel:1},0,true);const restored=ProfileHistory.restore(h.export());assert.equal(restored.revision,1);assert.equal(restored.rollback(0,1,true).maxLevel,2)});
+test('invalid history rejected',()=>assert.throws(()=>ProfileHistory.restore('{"version":1,"revisions":[]}')));

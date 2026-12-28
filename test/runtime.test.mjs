@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Runtime} from '../src/runtime.mjs';
+const cap=(id,level,run,validate=()=>true)=>({id,task:'example',level,run,validate});
+test('lowest level wins',async()=>{const r=new Runtime();r.register(cap('higher',2,()=>2));r.register(cap('rule',0,()=>1));assert.equal((await r.execute('example',{})).output,1)});
+test('external levels rejected',()=>{const r=new Runtime();assert.throws(()=>r.register(cap('external',4,()=>2)))});
+test('validation rejection falls back',async()=>{const r=new Runtime();r.register(cap('bad',0,()=>1,()=>false));r.register(cap('good',1,()=>2));assert.equal((await r.execute('example',{})).output,2)});
+test('unresolved if no eligible capability',async()=>{const r=new Runtime();assert.equal((await r.execute('example',{})).status,'unresolved')});
+test('input mutation isolated between attempts',async()=>{const r=new Runtime();r.register(cap('a',0,x=>{x.value=99;return null},()=>false));r.register(cap('b',1,x=>x.value));const input={value:3};assert.equal((await r.execute('example',input)).output,3);assert.equal(input.value,3)});
+test('duplicate and invalid registration denied',()=>{const r=new Runtime();r.register(cap('a',0,()=>1));assert.throws(()=>r.register(cap('a',0,()=>2)));assert.throws(()=>r.register(cap('b',-1,()=>1)))});
+test('disabled capability excluded',async()=>{const r=new Runtime();r.register(cap('a',0,()=>1));r.register(cap('b',1,()=>2));assert.equal((await r.execute('example',{}, {disabled:['a']})).output,2)});
+test('level ceiling enforced',async()=>{const r=new Runtime();r.register(cap('b',1,()=>2));assert.equal((await r.execute('example',{}, {maxLevel:0})).status,'unresolved')});
+test('invalid profile fails closed',async()=>{const r=new Runtime();await assert.rejects(r.execute('example',{}, {disabled:'a'}))});
